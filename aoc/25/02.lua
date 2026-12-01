@@ -44,8 +44,8 @@ local function solve(str)
     return false
   end
 
-  for a, b in str:gmatch("(%d+)-(%d+)") do
-    a, b = tonumber(a), tonumber(b)
+  for at, bt in str:gmatch("(%d+)-(%d+)") do
+    a, b = tonumber(at), tonumber(bt)
     for n = a, b do
       local s = tostring(n)
       local r1 = invalid(s, 2)
