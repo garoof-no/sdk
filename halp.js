@@ -322,7 +322,7 @@ const params = (str) => [... str.matchAll(/[^\s]+/g)].map(a => a[0]);
 
 const transform = () => {
   const f = (i, b) => b ? -i : i;
-  ctx.setTransform(f(scale, flipx), 0, 0, f(scale, flipy), 0, 0);
+  ctx.setTransform(f(scale.x, flipx), 0, 0, f(scale.y, flipy), 0, 0);
 };
 
 const flip = (fx, fy) => {
@@ -423,6 +423,14 @@ let buttons;
 let buttonchars;
 let button;
 
+let canvasSize = { x: 800, y: 600 };
+const resizeCanvas = () => {
+    canvas.width = canvasSize.x;
+    canvas.height = canvasSize.y;
+    ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+};
+
 const elem = (tagName, props, ...children) => {
   const el = Object.assign(document.createElement(tagName), props);
   el.replaceChildren(...children);
@@ -454,13 +462,13 @@ document.onkeypress = (e) => {
   }
 };
 
+
 const start = (filecontent) => {
 
   const editor = document.getElementById("editor");
   const result = document.getElementById("result");
   const autorun = document.getElementById("autorun");
   const url = window.location.href.split('?')[0];
-  
   let module;
   const runLua = () => {
     clearTimeout(yieldTimer);
@@ -471,11 +479,8 @@ const start = (filecontent) => {
     buttonchars = new Set();
     button = c => {};
     result.replaceChildren(canvas, buttons, elem("pre", { className: "output" }));
-    canvas.width = 800;
-    canvas.height = 600;
-    ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    scale = 4;
+    resizeCanvas();
+    scale = { x: 4, y: 4 };
     flip(false, false);
     fonts = new Sheet();
     fontsprites.forEach((s, i) => fonts.defgfx(i, s));
@@ -565,8 +570,15 @@ const start = (filecontent) => {
         };
         html(elem("div", {}, label, input));
       } else if (code === "scale") {
-        scale = parseFloat(payload);
+        let p = params(payload);
+        let x = parseFloat(p[0]);
+        let y = p.length > 1 ? parseFloat(p[1]) : x;
+        scale = { x: x, y: y };
         flip(flipx, flipy);
+      } else if (code == "size") {
+        const p = params(payload);
+        canvasSize = { x: parseInt(p[0]), y: parseInt(p[1]) };
+        resizeCanvas();
       } else if (code === "buttons") {
         addbuttons(payload);
       } else if (code === "button") {
@@ -588,6 +600,11 @@ const start = (filecontent) => {
         flip(false, false);
         const par = params(payload);
         fonts.draw(parseInt(par[0]), parseInt(par[1]), parseInt(par[2]), parseInt(par[3]));
+      } else if (code === "pixel") {
+        const p = params(payload);
+        flip(false, false);
+        ctx.fillStyle = fullpal[parseInt(p[2])];
+        ctx.fillRect(parseInt(p[0]), parseInt(p[1]), 1, 1);
       } else if (code === "legend") {
         const p = params(payload.substring(1));
         legend.set(payload[0], { gfxnum: parseInt(p[0]), palnum: parseInt(p[1]) });
@@ -616,7 +633,7 @@ const start = (filecontent) => {
       } else if (code === "clear") {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = fullpal[parseInt(params(payload)[0])]
-        ctx.fillRect(0, 0, 800, 600);
+        ctx.fillRect(0, 0, canvasSize.x, canvasSize.y);
         transform();
       } else if (code === "yield") {
           const myrun = () => module.ccall("run_lua", "number", ["string", "string"], [luaresume, 'return "ok"']);
@@ -659,8 +676,12 @@ const start = (filecontent) => {
       web.co = nil
       coroutine.resume(prev, thunk);
     end,
-    scale = function(num)
-      send("scale", tostring(num))
+    scale = function(a, b)
+      local s = b and (tostring(a) .. " " .. tostring(b)) or tostring(a)
+      send("scale", s)
+    end,
+    size = function(a, b)
+      send("size", a .. " " .. b)
     end,
     defgfx = function(num, gfx)
       if not gfx then
@@ -717,6 +738,9 @@ const start = (filecontent) => {
         send("letter", string.byte(c) .. " " .. pal .. " " .. x .. " " .. y)
         x = x + moveby
       end
+    end,
+    pixel = function(x, y, c)
+      send("pixel", x .. " " .. y .. " " .. c) 
     end,
     yield = function(n)
       send("yield", tostring(n))
