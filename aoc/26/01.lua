@@ -8,7 +8,7 @@ else
   fname = "input"
   web.file(fname)
   web.title("AoC-26-01")
-  web.html([[<p>See <a href="https://adventofcode.com/2026/day/1">Advent of Code 2025 - Day 1: Dusty Shed</a>.</p>]])
+  web.html([[<p>See <a href="https://adventofcode.com/2026/day/1">Advent of Code 2026 - Day 1: Dusty Shed</a>.</p>]])
 end
 
 local bg = 1
