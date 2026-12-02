@@ -31,7 +31,23 @@ for i = 1, #catpal do
   web.gfx(catpal[i][1], catpal[i][2], 8 + i * 8, 8)
 end
 
-local function anim(from, distance, total, yl)
+local function drawcat(n, d)
+    local r = (d / 60) * math.pi
+    local y = 40 + (32 * math.sin(r))
+    local x = 40 + (32 * math.cos(r))
+    local cp = catpal[n]
+    web.gfx(cp[1], cp[2], x, y)
+end
+
+local function drawcats(middle)
+  for i = 1, 6 do
+    drawcat(i, i * 20)
+  end
+  local cp = catpal[middle]
+  web.gfx(cp[1], cp[2], 40, 40)
+end
+
+local function anim(from, too, distance, total, str, yl)
   local current = from * 20
   local to = current + (distance * 20)
   local function step()
@@ -39,13 +55,11 @@ local function anim(from, distance, total, yl)
     if current == 0 then passes = passes + 1 end
   end
   local function draw()
-    local r = (current / 60) * math.pi
-    local y = 40 + (32 * math.sin(r))
-    local x = 40 + (32 * math.cos(r))
     web.clear(7)
-    local cp = catpal[from]
-    web.gfx(cp[1], cp[2], x, y)
-    web.string(total, 0, 56, 96, true)
+    drawcats(too)
+    drawcat(from, current)
+    web.string(str, 0, 0, 88)
+    web.string(total, 0, 88, 96, true)
     web.yield(yl)
   end
   for i = 1, distance do
@@ -76,16 +90,19 @@ local function solve(str, yl)
   local prev = the_map[1]
   local _the_map = {}
   local res = 0
+  local sub = ""
   for l in str:gmatch("%S") do
+    sub = sub .. l
+    if #sub > 25 then sub = sub:sub(2) end
     local d = distance(prev, l)
-    anim(the_map[prev], d, res, yl)
+    anim(the_map[prev], the_map[l], d, res, sub, yl)
     res = res + d
     prev = l
     local count = _the_map[l] or 0
     count = count + 1
     _the_map[l] = count
   end
-  anim(the_map[prev], 0, res, 0)
+  anim(the_map[prev], the_map[prev], 0, res, sub, 0)
   prev = the_map[1]
   local res2 = 0
   for l in order:gmatch(".") do
