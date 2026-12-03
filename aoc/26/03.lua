@@ -69,28 +69,25 @@ local function rot(v)
 end
 
 local function countsquares(map, size, tl, res1, res2, y1, y2)
-  if not map[tl] then return res1, res2 end
   local i = 0
   for tr, _ in pairs(map) do
-    if tr ~= tl and tr.x > tl.x and tr.y >= tl.y then
-      local l = tr - tl
-      local line = rot(tr - tl)
-      local bl = tl + line
-      local br = tr + line
-      if map[bl] and map[br] then
-        local g = line.x == 0
-        frog(tl, g) ; web.yield(y1)
-        frog(tr, g) ; web.yield(y1)
-        frog(br, g) ; web.yield(y1)
-        frog(bl, g)
-        if g then res1 = res1 + 1 end
-        res2 = res2 + 1
-        web.string(res1, 3, 80, size.y * 8, true)
-        web.string(res2, 3, 80, size.y * 8 + 8, true)
-        web.yield(y2)
-        tree(tl) ; tree(tr) ; tree(br) ; tree(bl)
-        web.yield(y1)
-      end
+    local l = tr - tl
+    local line = rot(tr - tl)
+    local bl = tl + line
+    local br = tr + line
+    if map[bl] and map[br] then
+      local g = line.x == 0 or line.y == 0
+      frog(tl, g) ; web.yield(y1)
+      frog(tr, g) ; web.yield(y1)
+      frog(br, g) ; web.yield(y1)
+      frog(bl, g)
+      if g then res1 = res1 + 1 end
+      res2 = res2 + 1
+      web.string(res1, 3, 80, size.y * 8, true)
+      web.string(res2, 3, 80, size.y * 8 + 8, true)
+      web.yield(y2)
+      tree(tl) ; tree(tr) ; tree(br) ; tree(bl)
+      web.yield(y1)
     end
   end
   return res1, res2
@@ -112,12 +109,12 @@ local function solve(lines, y1, y2)
   web.clear(1)
   for k, _ in pairs(map) do tree(k) end
   local res1, res2 = 0, 0
-  for x = 0, size.x do
-    for y = 0, size.y do
-      res1, res2 = countsquares(map, size, vec(x, y), res1, res2, y1, y2)
-    end
+  while true do
+    local p = next(map)
+    if not p then return res1, res2 end
+    map[p] = nil
+    res1, res2 = countsquares(map, size, p, res1, res2, y1, y2)
   end
-  return res1, res2
 end
 
 local examples = { [[
