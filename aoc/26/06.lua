@@ -14,8 +14,10 @@ end
 local f <close> = fname and io.open(fname)
 
 local bg = 3
-web.defpal(0, "11c5")
+web.defpal(0, "31c5")
+web.defpal(1, "3ea5")
 web.defgfx(0, "00410455106610551554155415541004")
+web.size(800, 800)
 
 vecs = setmetatable({}, { __mode = "v" })
 Vec = {}
@@ -47,7 +49,7 @@ local function mappy(connections)
   local light = findcorner(connections)
 end
 
-local function solve(lines, p1, p2, target)
+local function solve(lines, p1, p2, target, yield)
   local long = {}
   local names = {}
   local connections = {}
@@ -105,6 +107,24 @@ local function solve(lines, p1, p2, target)
     if (not sidelength) and forced then sidelength = #res end
   end
 
+
+  local function scale(sl)
+    return sl < 8 and 8 or sl < 16 and 4 or sl < 32 and 2 or 1
+  end
+  web.scale(scale(sidelength))
+  web.clear(bg)
+
+  local color = 0
+  local function draw(id, p)
+    local x = p.x * 16 - 16
+    local y = p.y * 16 - 16
+    id = ("%4s"):format(id)
+    web.string(id:sub(1, -3), color, x, y)
+    web.string(id:sub(-2, -1), color, x, y + 8)
+    color = color == 3 and 0 or color + 1
+    web.yield(yield)
+  end
+
   local map = {}
   local i = 1
   for y = 1, sidelength + 1, 2 do
@@ -113,9 +133,11 @@ local function solve(lines, p1, p2, target)
       local id = res[i]
       map[p] = id
       map[id] = p
+      draw(id, p)
       local np = vec(sidelength + 1 - x, y + 1)
       local nid = res[i + sidelength]
       if np and nid then
+        draw(nid, np)
         map[np] = nid
         map[nid] = np
       end
@@ -136,13 +158,30 @@ local function solve(lines, p1, p2, target)
       or error("hrm")
   end
 
+  local function cat(p, pal)
+    print(p)
+    local x = p.x * 16 - 16
+    local y = p.y * 16 - 16
+    web.gfx(0, pal, x - 8, y) ; web.yield(100)
+    web.gfx(0, pal, x - 8, y + 8) ; web.yield(100)
+    web.gfx(0, pal, x + 16, y) ; web.yield(100)
+    web.gfx(0, pal, x + 16, y + 8) ; web.yield(100)
+    web.gfx(0, pal, x, y - 8) ; web.yield(100)
+    web.gfx(0, pal, x + 8, y - 8) ; web.yield(100)
+    web.gfx(0, pal, x, y + 16) ; web.yield(100)
+    web.gfx(0, pal, x + 8, y + 16) ; web.yield(100)
+  end
+  local res1 = res[(#res // 2) + 1]
+  cat(map[res1], 0)
+  print("one:", res1)
+
   local a1 = map["1"]
   local a2 = map["2"]
   local t = map[target]
   local xf = foo(p1.x, p2.x, a1, a2)
   local yf = foo(p1.y, p2.y, a1, a2)
-
-  print("one:", res[(#res // 2) + 1])
+  cat(t, 1)
+  local res2 = vec(xf(t), yf(t))
   print("two: ", target, vec(xf(t), yf(t)))
 end
 
@@ -181,17 +220,13 @@ local exp2 = vec(10, 22)
 
 
 print("example:")
-solve(example:gmatch("[^\n]+"), exp1, exp2, "7")
+solve(example:gmatch("[^\n]+"), exp1, exp2, "7", 200)
+web.yield(2000)
 print("extra example:")
-solve(example2:gmatch("[^\n]+"), exp1, exp2, "19")
-
-web.scale(8)
-web.clear(bg)
-web.string("deeeeeeeeeee", 0, 3, 1)
-for i = 1, 7 do web.string("eeeeeeeeeeee", 0, 3, 1 + i * 8) end
-web.string("eeeeeeeeeerp", 0, 3, 1 + 8 * 8)
+solve(example2:gmatch("[^\n]+"), exp1, exp2, "19", 100)
+web.yield(2000)
 
 if f then
   print("\nwith file input:")
-  solve(f:lines(), vec(47, 30), vec(29, 59), "2026")
+  solve(f:lines(), vec(47, 30), vec(29, 59), "2026", 15)
 end
